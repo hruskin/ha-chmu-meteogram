@@ -4,6 +4,11 @@ import pytest
 from chmu_meteogram import orp
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _loaded():
+    orp.load()
+
+
 @pytest.mark.parametrize(
     "lat,lon,name,region",
     [

@@ -4,6 +4,14 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/),
 verzování drží [SemVer](https://semver.org/lang/cs/). Do 1.0.0 se zásadní
 (breaking) změny značí zvýšením podverze (0.X.0).
 
+## 0.13.2 — 2026-10-26
+
+### Opraveno
+
+- Hranice ORP (`data/orp_boundaries.json`) se načítají při setupu mimo
+  event loop. Při startu HA tak už nebude v logu varování
+  „Detected blocking call to read_text … inside the event loop“.
+
 ## 0.13.1 — 2026-09-22
 
 ### Změněno

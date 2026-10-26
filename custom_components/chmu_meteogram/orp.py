@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 
 _DATA_FILE = Path(__file__).parent / "data" / "orp_boundaries.json"
@@ -33,11 +32,20 @@ class _OrpShape:
     rings: tuple[tuple[float, ...], ...]     # ploché [lon, lat, lon, lat, ...]
 
 
-@lru_cache(maxsize=1)
-def _shapes() -> tuple[_OrpShape, ...]:
-    """Načte a nakešuje hranice. Volá se až při první potřebě (~0,5 MB JSON)."""
+_SHAPES: tuple[_OrpShape, ...] | None = None
+
+
+def load() -> None:
+    """Načte a nakešuje hranice (~0,5 MB JSON).
+
+    Čte z disku, takže v HA se musí volat přes `async_add_executor_job`
+    ještě před prvním vyhledáním. Opakované volání je no-op.
+    """
+    global _SHAPES
+    if _SHAPES is not None:
+        return
     raw = json.loads(_DATA_FILE.read_text(encoding="utf-8"))
-    return tuple(
+    _SHAPES = tuple(
         _OrpShape(
             name=o["name"],
             region=o["region"],
@@ -47,6 +55,12 @@ def _shapes() -> tuple[_OrpShape, ...]:
         for o in raw["orps"]
     )
 
+
+def _shapes() -> tuple[_OrpShape, ...]:
+    # Nikdy nesahá na disk — vyhledávání běží v event loopu.
+    if _SHAPES is None:
+        raise RuntimeError("Hranice ORP nejsou načtené, nejdřív zavolej orp.load()")
+    return _SHAPES
 
 def _ring_crossings(ring: tuple[float, ...], lon: float, lat: float) -> int:
     """Počet průsečíků paprsku (směr +lon) s prstencem."""
