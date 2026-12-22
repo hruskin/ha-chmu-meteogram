@@ -120,9 +120,18 @@ Pozn.: RÚIAN uvádí Prahu jako NUTS3 `CZ010`, ČHMÚ používá `CZ090` — sk
 ## Ikony počasí
 
 `weather.condition` se neodvozuje z oblačnosti, ale přímo z pole `icon`
-meteogramu: desítky = oblačnost (1 jasno … 8 zataženo, 9 bouřka), jednotky =
-srážky, `+100` = noční varianta. Ověřeno na živých datech (60 = oblačno,
-81 = zataženo s deštěm, 110 = jasná noc, 91 = bouřka s deštěm).
+meteogramu. Význam kódů určuje sada ikon, kterou meteogram kreslí web ČHMÚ:
+`https://www.chmi.cz/o/chmu-theme/images/icon/<kód>.svg`.
+
+| Část kódu | Význam |
+|---|---|
+| desítky | 1 jasno, 2 skoro jasno, 4 polojasno, 6 oblačno, 7 skoro zataženo, 8 zataženo, **9 mlha** |
+| jednotky | 0 nic, 1 déšť, 2 mrznoucí déšť, 3 déšť se sněhem, 4 sněžení, 5 sněhové přeháňky, **6 bouřka**, **9 bouřka s kroupami** |
+| `+100` | noční varianta (mlha a zataženo ji nemají) |
+
+Slovní popis kódů ČHMÚ nezveřejňuje; je odečtený z obrázků. U kódu 2
+(svislé čárky s kapkou) výklad „mrznoucí déšť“ podporují i teploty kolem
+nuly v datech. Kód 5 jsme v živých datech zatím neviděli. Bouřka má přednost před srážkami, srážky před oblohou.
 
 ## Závislosti
 

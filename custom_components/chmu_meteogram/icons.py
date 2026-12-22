@@ -1,10 +1,12 @@
 """Překlad ČHMÚ ikonového kódu na Home Assistant weather condition.
 
-Číselník ČHMÚ (odvozeno empiricky z dat ALADIN meteogramu):
-  desítky = oblačnost: 1 jasno, 2 skoro jasno, 4 polojasno,
-            6 oblačno, 7 skoro zataženo, 8 zataženo, 9 bouřky
-  jednotky = srážky: 0 beze srážek, ≥1 srážky (typ podle prec/snow)
-  +100     = noční varianta
+Číselník ČHMÚ podle oficiální sady ikon, kterou web ČHMÚ kreslí meteogram
+(https://www.chmi.cz/o/chmu-theme/images/icon/<kód>.svg):
+  desítky  = obloha: 1 jasno, 2 skoro jasno, 4 polojasno,
+             6 oblačno, 7 skoro zataženo, 8 zataženo, 9 mlha
+  jednotky = jev: 0 nic, 1 déšť, 2 mrznoucí déšť, 3 déšť se sněhem,
+             4 sněžení, 5 sněhové přeháňky, 6 bouřka, 9 bouřka s kroupami
+  +100     = noční varianta (mlha a zataženo ji nemají)
 
 HA condition slugs viz https://www.home-assistant.io/integrations/weather/
 """
@@ -16,8 +18,16 @@ _POURING_MM = 2.0
 _SNOW_MIN = 0.02
 
 
-def _precip_kind(prec: float, snow: float) -> str:
-    """rain | snow | sleet z množství srážek a sněhu."""
+# jednotky kódu, které znamenají bouřku (9 = s kroupami; HA takovou kombinaci nemá)
+_THUNDER = {6, 9}
+# jednotky kódu → druh srážek; mrznoucí déšť HA nezná, nejblíž je snowy-rainy
+_PRECIP_KINDS = {1: "rain", 2: "sleet", 3: "sleet", 4: "snow", 5: "snow"}
+
+
+def _precip_kind(units: int, prec: float, snow: float) -> str:
+    """rain | snow | sleet podle kódu; u neznámého kódu podle množství."""
+    if units in _PRECIP_KINDS:
+        return _PRECIP_KINDS[units]
     if snow > _SNOW_MIN and prec > snow * 2:
         return "sleet"
     if snow > _SNOW_MIN:
@@ -35,21 +45,24 @@ def condition(icon: int | None, prec: float | None = None, snow: float | None = 
     night = icon >= 100
     base = icon % 100
     tens = base // 10
-    wet = base % 10 >= 1
+    units = base % 10
 
-    # bouřky mají přednost
-    if tens == 9:
-        return "lightning-rainy" if wet else "lightning"
+    # bouřka má přednost před vším ostatním
+    if units in _THUNDER:
+        return "lightning-rainy"
 
-    if wet:
-        kind = _precip_kind(prec, snow)
+    # srážky mají přednost před oblohou, i před mlhou
+    if units:
+        kind = _precip_kind(units, prec, snow)
         if kind == "snow":
             return "snowy"
         if kind == "sleet":
             return "snowy-rainy"
         return "pouring" if prec >= _POURING_MM else "rainy"
 
-    # beze srážek — jen oblačnost
+    # beze srážek — jen obloha
+    if tens == 9:
+        return "fog"
     if tens <= 1:
         return "clear-night" if night else "sunny"
     if tens <= 4:
@@ -67,7 +80,6 @@ _LABELS = {
     "pouring": "Vydatný déšť",
     "snowy": "Sněžení",
     "snowy-rainy": "Smíšené srážky",
-    "lightning": "Bouřky",
     "lightning-rainy": "Bouřky s deštěm",
     "fog": "Mlha",
 }

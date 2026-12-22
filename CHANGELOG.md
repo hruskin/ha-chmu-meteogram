@@ -4,6 +4,23 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/),
 verzování drží [SemVer](https://semver.org/lang/cs/). Do 1.0.0 se zásadní
 (breaking) změny značí zvýšením podverze (0.X.0).
 
+## 0.13.3 — 2026-12-22
+
+### Opraveno
+
+- **Mlha se už nehlásí jako bouřka.** Kódy ikon 90–94 znamenají u ČHMÚ mlhu,
+  integrace je vykládala jako bouřky. Nově dávají `fog`, případně druh srážek.
+- **Skutečné bouřky se ukážou.** ČHMÚ je značí poslední číslicí kódu (6, s
+  kroupami 9), integrace z nich dělala déšť. Nově dávají `lightning-rainy`. Denní
+  předpověď dál bere počasí z hodiny kolem 13:00, večerní bouřku nebo ranní
+  mlhu tedy ukáže jen hodinová.
+- Déšť, sníh a smíšené srážky se berou přímo z kódu ČHMÚ místo odhadu
+  z množství sněhu. Mrznoucí déšť se hlásí jako `snowy-rainy`, vlastní stav
+  pro něj Home Assistant nemá.
+
+Stav `lightning` (bouřka bez deště) už meteogram nevrací. Automatizace na
+bouřku mají sledovat `lightning-rainy`.
+
 ## 0.13.2 — 2026-10-26
 
 ### Opraveno
