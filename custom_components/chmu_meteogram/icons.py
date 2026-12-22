@@ -35,6 +35,29 @@ def _precip_kind(units: int, prec: float, snow: float) -> str:
     return "rain"
 
 
+def is_thunder(icon: int | None) -> bool:
+    return icon is not None and icon % 10 in _THUNDER
+
+
+def is_freezing(icon: int | None) -> bool:
+    """Mrznoucí déšť nebo mrholení."""
+    return icon is not None and icon % 10 == 2
+
+
+def is_fog(icon: int | None) -> bool:
+    return icon is not None and icon % 100 // 10 == 9
+
+
+def precip_kind(icon: int | None, prec: float, snow: float) -> str:
+    """rain | snow | sleet; bez kódu srážek se druh odhadne z množství."""
+    return _precip_kind((icon or 0) % 10, prec, snow)
+
+
+def day_sky(icon: int | None) -> str | None:
+    """Jen obloha — bez srážek a vždy v denní variantě."""
+    return None if icon is None else condition(icon % 100 // 10 * 10)
+
+
 def condition(icon: int | None, prec: float | None = None, snow: float | None = None) -> str | None:
     """Vrátí HA weather condition, nebo None když ikona chybí."""
     if icon is None:

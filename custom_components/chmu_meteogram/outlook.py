@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -46,52 +47,59 @@ class OutlookDay:
     released_at: datetime | None
 
 
-# Jev má přednost před oblačností — „Oblačno + Bouřka" je bouřka.
-_PHENOMENON_MAP = {
-    "bouřka": "lightning-rainy",
-    "bouřky": "lightning-rainy",
-    "déšť": "rainy",
-    "dešť": "rainy",
-    "přeháňky": "rainy",
-    "přeháňka": "rainy",
-    "mrholení": "rainy",
-    "sníh": "snowy",
-    "sněžení": "snowy",
-    "sněhové přeháňky": "snowy",
-    "smíšené srážky": "snowy-rainy",
-    "déšť se sněhem": "snowy-rainy",
-    "mlha": "fog",
-    "mlhy": "fog",
-}
+_RAIN = ("déšť", "dešť", "dešt", "přeháň", "mrhol")
+_SNOW = ("sníh", "sněh", "sněž")
 
-_CLOUDINESS_MAP = {
-    "jasno": "sunny",
-    "skoro jasno": "sunny",
-    "polojasno": "partlycloudy",
-    "oblačno": "cloudy",
-    "skoro zataženo": "cloudy",
-    "zataženo": "cloudy",
-    "zataženo nízkou oblačností": "cloudy",
-}
+# Od nejvýraznější oblačnosti: „polojasno" obsahuje „jasno", takže na pořadí záleží.
+_CLOUDINESS = (
+    ("zataženo", "cloudy"),
+    ("oblačn", "cloudy"),
+    ("polojasno", "partlycloudy"),
+    ("jasno", "sunny"),
+)
+
+
+def _phenomenon_condition(text: str) -> str | None:
+    """Popisy bývají složené („Déšť nebo přeháňky"), rozhoduje závažnější jev."""
+    # mrznoucí mlha je pořád mlha, ne mrznoucí srážky
+    text = re.sub(r"mrznouc\w*\s+(?=mlh)", "", text)
+
+    def has(*stems: str) -> bool:
+        return any(stem in text for stem in stems)
+
+    snow = has(*_SNOW)
+    # „sněhové přeháňky" jsou sníh, ne déšť se sněhem
+    rain = any(
+        stem in re.sub(r"sněhov\w*\s+přeháň\w*", "", text) for stem in _RAIN
+    )
+    if has("bouř"):
+        return "lightning-rainy"
+    if has("mrznouc", "smíšen") or (rain and snow):
+        return "snowy-rainy"
+    if snow:
+        return "snowy"
+    if rain:
+        return "rainy"
+    if has("mlh"):
+        return "fog"
+    return None
 
 
 def _condition(cloudiness: str | None, phenomenon: str | None) -> str | None:
-    """Slovní popis ČHMÚ → stav počasí v Home Assistantu."""
+    """Slovní popis ČHMÚ → stav počasí v Home Assistantu.
+
+    Jev má přednost před oblačností — „Oblačno + Bouřka" je bouřka.
+    """
     if phenomenon:
-        key = phenomenon.strip().lower()
-        if key in _PHENOMENON_MAP:
-            return _PHENOMENON_MAP[key]
-        # popisy bývají složené („Déšť nebo přeháňky") — zkusíme podřetězce
-        for word, cond in _PHENOMENON_MAP.items():
-            if word in key:
-                return cond
+        if cond := _phenomenon_condition(phenomenon.lower()):
+            return cond
+        _LOGGER.debug("Neznámý jev ve výhledu: %s", phenomenon)
     if cloudiness:
-        key = cloudiness.strip().lower()
-        if key in _CLOUDINESS_MAP:
-            return _CLOUDINESS_MAP[key]
-        for word, cond in _CLOUDINESS_MAP.items():
+        key = cloudiness.lower()
+        for word, cond in _CLOUDINESS:
             if word in key:
                 return cond
+        _LOGGER.debug("Neznámá oblačnost ve výhledu: %s", cloudiness)
     return None
 
 

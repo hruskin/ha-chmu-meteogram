@@ -33,6 +33,30 @@ def test_condition_matches_composite_wording():
     assert _condition("Skoro zataženo, místy mlhy", None) == "cloudy"
 
 
+@pytest.mark.parametrize("phenomenon,expected", [
+    ("Občasné sněhové přeháňky", "snowy"),
+    ("Sněžení", "snowy"),
+    ("Déšť se sněhem nebo sníh", "snowy-rainy"),
+    ("Déšť nebo sněhové přeháňky", "snowy-rainy"),
+    ("Smíšené srážky", "snowy-rainy"),
+    ("Mrznoucí déšť", "snowy-rainy"),
+    ("Mrznoucí mrholení", "snowy-rainy"),
+    ("Mrznoucí mlha", "fog"),
+    ("Přeháňky nebo bouřky", "lightning-rainy"),
+])
+def test_condition_phenomenon_wording(phenomenon, expected):
+    assert _condition("Oblačno", phenomenon) == expected
+
+
+@pytest.mark.parametrize("cloudiness,expected", [
+    ("Polojasno až oblačno", "cloudy"),
+    ("Skoro jasno", "sunny"),
+    ("Jasno až polojasno", "partlycloudy"),
+])
+def test_condition_cloudiness_ranges(cloudiness, expected):
+    assert _condition(cloudiness, None) == expected
+
+
 def test_condition_unknown_is_none():
     assert _condition(None, None) is None
     assert _condition("Něco neznámého", "Také neznámé") is None
@@ -79,3 +103,14 @@ def test_parse_day_survives_bad_release_time():
     day = _parse_day({"date_at": "2026-08-07", "time_released": "rozbité"})
     assert day is not None
     assert day.released_at is None
+
+
+@pytest.mark.parametrize("phenomenon,expected", [
+    ("Mrznoucí mlhy", "fog"),
+    ("Mlhy, místy smíšené srážky", "snowy-rainy"),
+    ("Mlhy, místy mrznoucí srážky", "snowy-rainy"),
+    ("Ranní mrznoucí mlhy, odpoledne déšť", "rainy"),
+    ("Mrznoucí mlhy, místy sněžení", "snowy"),
+])
+def test_fog_yields_to_precipitation(phenomenon, expected):
+    assert _condition(None, phenomenon) == expected

@@ -4,6 +4,19 @@ Formát vychází z [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/),
 verzování drží [SemVer](https://semver.org/lang/cs/). Do 1.0.0 se zásadní
 (breaking) změny značí zvýšením podverze (0.X.0).
 
+## 0.13.4 — 2026-12-22
+
+### Opraveno
+
+- **Denní předpověď už nezamlčí déšť ani bouřku.** Ikona dne se brala jen
+  z hodiny kolem 13:00, takže den s bouřkou v 17:00 vyšel jako slunečný. Nově
+  rozhoduje celý den: bouřka, pak převažující srážky, pak mlha, pak obloha.
+- **Dnešek ukazuje, co ještě přijde.** Ikona a úhrn srážek platí pro zbývající
+  hodiny, teploty a vítr zůstávají za celý den. Večer se už neukáže měsíc
+  a po půlnoci nezůstává v předpovědi včerejšek.
+- **Slovní popisy ve výhledu.** „Sněhové přeháňky“ ve složeném popisu a
+  „mrznoucí déšť“ vycházely jako déšť, „polojasno až oblačno“ jako slunečno.
+
 ## 0.13.3 — 2026-12-22
 
 ### Opraveno

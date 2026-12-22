@@ -32,7 +32,7 @@ from . import icons
 from .chmu_client import MeteogramPoint
 from .const import DOMAIN
 from .coordinator import ChmuCoordinator
-from .daily import use_model_day
+from .daily import day_condition, midday, remaining_hours, use_model_day
 from .runtime import ChmuRuntime
 
 _ONE_HOUR = timedelta(hours=1)
@@ -189,26 +189,32 @@ class ChmuForecastWeather(_ChmuWeatherBase):
         m = self.coordinator.data.meteogram if self.coordinator.data else None
         if not m or not m.points:
             return []
+        now = dt_util.now()
         by_day: dict[object, list[tuple[datetime, MeteogramPoint]]] = {}
         for p in m.points:
             local = dt_util.as_local(p.time)
-            by_day.setdefault(local.date(), []).append((local, p))
+            # starý běh modelu po půlnoci ještě obsahuje včerejšek
+            if local.date() >= now.date():
+                by_day.setdefault(local.date(), []).append((local, p))
 
         out: list[Forecast] = []
-        for index, (_day, items) in enumerate(sorted(by_day.items())):
+        for index, (day, items) in enumerate(sorted(by_day.items())):
             temps = [p.temperature for _, p in items if p.temperature is not None]
             if not temps:
                 continue
             if not use_model_day(index, {t.hour for t, _ in items}):
                 continue  # osekaný den — přenecháme ho výhledu
-            mid_local, mid = min(items, key=lambda it: abs(it[0].hour - 13))
-            precs = [p.precipitation for _, p in items if p.precipitation is not None]
+            # Ikona, srážky, vlhkost a směr větru dneška platí pro zbytek dne,
+            # teploty a síla větru zůstávají za celý den — jinak by denní maximum k večeru klesalo.
+            ahead = remaining_hours(items, now) if day == now.date() else items
+            mid = midday(ahead)
+            precs = [p.precipitation for _, p in ahead if p.precipitation is not None]
             winds = [p.wind_speed for _, p in items if p.wind_speed is not None]
             gusts = [p.wind_gust for _, p in items if p.wind_gust is not None]
             out.append(
                 Forecast(
-                    datetime=dt_util.start_of_local_day(mid_local).isoformat(),
-                    condition=icons.condition(mid.icon, mid.precipitation, mid.snow),
+                    datetime=dt_util.start_of_local_day(items[0][0]).isoformat(),
+                    condition=day_condition(ahead),
                     native_temperature=max(temps),
                     native_templow=min(temps),
                     native_precipitation=round(sum(precs), 1) if precs else None,
@@ -234,9 +240,9 @@ class ChmuForecastWeather(_ChmuWeatherBase):
             for dt in (dt_util.parse_datetime(d["datetime"]) for d in days)
             if dt
         }
-        first = min(covered) if covered else None
+        first = min(covered) if covered else dt_util.now().date()
         for day in outlook:
-            if day.day in covered or (first and day.day < first):
+            if day.day in covered or day.day < first:
                 continue
             days.append(
                 Forecast(

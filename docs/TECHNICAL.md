@@ -73,6 +73,25 @@ Výjimkou je **první den**, který se bere i osekaný: ukazuje, co ze dne ješt
 zbývá, a to je užitečnější než celodenní hodnota odjinud. Rozhodnutí je
 v `daily.py`, mimo Home Assistant, aby šlo testovat samostatně.
 
+### Ikona dne
+
+Stav dne počítá `day_condition` v `daily.py` ze všech hodin, u dneška jen ze
+zbývajících (stejně jako úhrn srážek; teploty a síla větru jsou za celý den). První
+splněné pravidlo platí:
+
+1. **bouřka** — aspoň 2 bouřkové hodiny, nebo při nich aspoň 0,5 mm
+2. **mrznoucí déšť** od 0,2 mm → `snowy-rainy`
+3. **srážky** — když spadne aspoň 0,3 mm jako sníh nebo déšť se sněhem, jinak
+   při celkovém úhrnu od 1 mm (0,3 mm, když zbývá nejvýš 6 hodin). Druh určí
+   množství; je-li deště i sněhu (včetně deště se sněhem) aspoň
+   čtvrtina, jsou smíšené. `pouring` je od 15 mm
+   za den nebo 4 mm/h.
+4. **mlha** — víc než polovina hodin mezi 8. a 18. hodinou; když zbývá nejvýš
+   6 hodin, počítají se všechny
+5. **obloha** z hodiny bez mlhy nejblíž 13:00, vždy v denní variantě
+
+Prahy jsou náš odhad, ne pravidla ČHMÚ.
+
 Výhled pak doplní všechny dny, které model nepokryl — nejen ty za koncem řady,
 ale i den, který kvůli tomuto pravidlu vypadl. Páruje se podle data.
 

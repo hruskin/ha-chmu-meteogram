@@ -116,3 +116,64 @@ def test_label_czech():
     assert icons.label(90) == "Mlha"
     assert icons.label(86) == "Bouřky s deštěm"
     assert icons.label(None) is None
+
+
+@pytest.mark.parametrize("icon,expected", [
+    (43, "snowy-rainy"), (45, "snowy"),
+    (61, "rainy"), (62, "snowy-rainy"), (63, "snowy-rainy"),
+    (64, "snowy"), (65, "snowy"),
+    (71, "rainy"), (72, "snowy-rainy"), (73, "snowy-rainy"),
+    (74, "snowy"), (75, "snowy"),
+    (83, "snowy-rainy"),
+    (141, "rainy"), (143, "snowy-rainy"), (145, "snowy"),
+    (161, "rainy"), (162, "snowy-rainy"), (163, "snowy-rainy"),
+    (164, "snowy"), (165, "snowy"),
+    (172, "snowy-rainy"), (173, "snowy-rainy"), (174, "snowy"), (175, "snowy"),
+])
+def test_kody_se_srazkami(icon, expected):
+    assert icons.condition(icon, 0.5, 0) == expected
+
+
+# ---- pomocné funkce pro ikonu dne ----
+
+@pytest.mark.parametrize("icon,thunder,freezing,fog", [
+    (None, False, False, False),
+    (10, False, False, False),
+    (46, True, False, False),
+    (179, True, False, False),
+    (62, False, True, False),
+    (172, False, True, False),
+    (63, False, False, False),
+    (90, False, False, True),
+    (190, False, False, True),
+    (92, False, True, True),
+])
+def test_druh_jevu(icon, thunder, freezing, fog):
+    assert icons.is_thunder(icon) is thunder
+    assert icons.is_freezing(icon) is freezing
+    assert icons.is_fog(icon) is fog
+
+
+@pytest.mark.parametrize("icon,prec,snow,expected", [
+    (61, 1.0, 0.5, "rain"),     # kód má přednost před množstvím
+    (162, 1.0, 0, "sleet"),
+    (43, 1.0, 0, "sleet"),
+    (74, 1.0, 0, "snow"),
+    (185, 1.0, 0, "snow"),
+    (None, 1.0, 0, "rain"),     # bez kódu rozhodne množství
+    (None, 0.1, 0.1, "snow"),
+    (80, 1.0, 0.1, "sleet"),
+])
+def test_precip_kind(icon, prec, snow, expected):
+    assert icons.precip_kind(icon, prec, snow) == expected
+
+
+@pytest.mark.parametrize("icon,expected", [
+    (None, None),
+    (10, "sunny"), (110, "sunny"),
+    (20, "partlycloudy"), (141, "partlycloudy"),
+    (66, "cloudy"), (184, "cloudy"), (175, "cloudy"),
+    (92, "fog"), (190, "fog"),
+])
+def test_day_sky(icon, expected):
+    assert icons.day_sky(icon) == expected
